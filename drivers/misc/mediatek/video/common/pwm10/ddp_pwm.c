@@ -433,7 +433,8 @@ static void disp_pwm_set_enabled(struct cmdqRecStruct *cmdq,
  * Returns:
  *  PWM duty in [0, 1023]
  */
-#define DISP_PWM_MIN_VISIBLE_LEVEL 48
+#define DISP_PWM_MIN_VISIBLE_LEVEL 96
+#define DISP_PWM_KICKSTART_LEVEL   200
 
 static int disp_pwm_level_remap(enum disp_pwm_id_t id, int level_1024)
 {
@@ -614,6 +615,21 @@ int disp_pwm_set_backlight_cmdq(enum disp_pwm_id_t id,
 
 		
 		if (level_1024 > 0) {
+			/*
+			 * Cold-starting the backlight boost IC from off (0) at
+			 * very low PWM duty can fail to latch; pulse briefly
+			 * above threshold before settling at the target level.
+			 */
+			if (old_pwm == 0 && level_1024 < DISP_PWM_KICKSTART_LEVEL &&
+			    cmdq == NULL) {
+				DISP_REG_MASK(NULL, reg_base + DISP_PWM_CON_1_OFF,
+					DISP_PWM_KICKSTART_LEVEL << 16, 0x1fff << 16);
+				disp_pwm_set_enabled(NULL, id, 1);
+				DISP_REG_MASK(NULL, reg_base + DISP_PWM_COMMIT_OFF, 1, ~0);
+				DISP_REG_MASK(NULL, reg_base + DISP_PWM_COMMIT_OFF, 0, ~0);
+				mdelay(15);
+			}
+
 			DISP_REG_MASK(cmdq, reg_base + DISP_PWM_CON_1_OFF,
 				level_1024 << 16, 0x1fff << 16);
 
