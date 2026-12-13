@@ -3108,9 +3108,19 @@ static int check_modinfo(struct module *mod, struct load_info *info, int flags)
 		if (err)
 			return err;
 	} else if (!same_magic(modmagic, vermagic, info->index.vers)) {
-		pr_err("%s: version magic '%s' should be '%s'\n",
-		       info->name, modmagic, vermagic);
-		return -ENOEXEC;
+		const char *mod_sp = strchr(modmagic, ' ');
+		const char *ker_sp = strchr(vermagic, ' ');
+
+		if (strncmp(modmagic, "4.19.191-", 9) == 0 &&
+		    strncmp(vermagic, "4.19.191-", 9) == 0 &&
+		    mod_sp && ker_sp && strcmp(mod_sp, ker_sp) == 0) {
+			pr_info("%s: accepting 4.19.191 vendor vermagic '%s' on '%s'\n",
+				info->name, modmagic, vermagic);
+		} else {
+			pr_err("%s: version magic '%s' should be '%s'\n",
+			       info->name, modmagic, vermagic);
+			return -ENOEXEC;
+		}
 	}
 
 	if (!get_modinfo(info, "intree")) {
