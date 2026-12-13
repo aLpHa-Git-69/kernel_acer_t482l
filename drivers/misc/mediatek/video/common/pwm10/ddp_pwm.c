@@ -433,9 +433,16 @@ static void disp_pwm_set_enabled(struct cmdqRecStruct *cmdq,
  * Returns:
  *  PWM duty in [0, 1023]
  */
+#define DISP_PWM_MIN_VISIBLE_LEVEL 48
+
 static int disp_pwm_level_remap(enum disp_pwm_id_t id, int level_1024)
 {
-	return level_1024;
+	if (level_1024 <= 0)
+		return 0;
+	if (level_1024 > 1023)
+		level_1024 = 1023;
+	return DISP_PWM_MIN_VISIBLE_LEVEL +
+		((level_1024 * (1023 - DISP_PWM_MIN_VISIBLE_LEVEL)) / 1023);
 }
 
 #define LOGBUFFERSIZE 384
@@ -599,11 +606,7 @@ int disp_pwm_set_backlight_cmdq(enum disp_pwm_id_t id,
 			level_1024 = max_level_1024;
 		else if (level_1024 < 0)
 			level_1024 = 0;
-		
-		if (0 < level_1024 && level_1024 < 8){
-			level_1024 = 8;
-		}
-		
+
 		level_1024 = disp_pwm_level_remap(id, level_1024);
 	
 		reg_base = pwm_get_reg_base(id);
