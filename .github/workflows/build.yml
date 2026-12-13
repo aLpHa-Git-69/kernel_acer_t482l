@@ -17,9 +17,9 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            bc bison flex build-essential cpio device-tree-compiler \
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex build-essential ccache cpio \
             gcc-aarch64-linux-gnu gcc-arm-linux-gnueabihf \
             libssl-dev libelf-dev python3 python-is-python3 curl tar
 
@@ -38,15 +38,35 @@ jobs:
             | tar -xz -C ~/clang-r383902
           ~/clang-r383902/bin/clang --version
 
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-acer-t482l-${{ github.run_id }}
+          restore-keys: |
+            ccache-acer-t482l-
+
       - name: Configure and compile kernel
         run: |
           export PATH="$HOME/clang-r383902/bin:$PATH"
+          export CCACHE_DIR="$HOME/.ccache"
+          export CCACHE_MAXSIZE="2G"
+          export CCACHE_COMPRESS=1
+          export CCACHE_NOHASHDIR=1
+          export CCACHE_BASEDIR="$PWD"
+          export CCACHE_SLOPPINESS="file_macro,time_macros,include_file_mtime,include_file_ctime"
+          export KBUILD_BUILD_USER="astryx"
+          export KBUILD_BUILD_HOST="acer-t482l"
+          export KBUILD_BUILD_TIMESTAMP="Sun Dec 13 00:00:00 UTC 2026"
+
+          ccache -z
           touch .scmversion
+
           MAKE_ARGS=(
             O=out
             ARCH=arm64
             SUBARCH=arm64
-            CC=clang
+            CC="ccache clang"
             CLANG_TRIPLE=aarch64-linux-gnu-
             CROSS_COMPILE=aarch64-linux-gnu-
             CROSS_COMPILE_ARM32=arm-linux-gnueabihf-
@@ -59,12 +79,14 @@ jobs:
           )
 
           make "${MAKE_ARGS[@]}" acer_t482l_defconfig
-          echo "=== Kernel release check ==="
           UTS=$(make -s "${MAKE_ARGS[@]}" kernelrelease)
           echo "UTS_RELEASE=$UTS"
 
-          make "${MAKE_ARGS[@]}" -j"$(nproc)" Image.gz modules
+          JOBS=$(( $(nproc) + 2 ))
+          make "${MAKE_ARGS[@]}" -j"$JOBS" Image.gz modules
 
+          echo "=== ccache stats ==="
+          ccache -s
           ls -lh out/arch/arm64/boot/Image.gz out/Module.symvers out/System.map
           grep -E 'CONFIG_CUSTOM_KERNEL_LCM|CONFIG_TOUCHSCREEN_MTK_GSLX68X|CONFIG_MICROTRUST_TEE_SUPPORT|CONFIG_MODVERSIONS|CONFIG_LOCALVERSION' out/.config || true
 
@@ -78,8 +100,6 @@ jobs:
               if len(parts) >= 2:
                   symvers[parts[1]] = int(parts[0], 16)
 
-          # Also track symbols exported by other stock .ko modules (e.g. wmt_drv -> wlan_drv_gen4m)
-          # Only report truly missing kernel symbols!
           by_mod = {}
           for line in open('scripts/acer_t482l_vendor_ko_syms.txt'):
               mod, sym, crc = line.strip().split()
