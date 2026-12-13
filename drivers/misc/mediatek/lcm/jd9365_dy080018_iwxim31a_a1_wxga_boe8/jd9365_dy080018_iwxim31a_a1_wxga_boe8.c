@@ -74,6 +74,15 @@ static void lcm_init_gpios(void)
 	pr_info("[LCM] jd9365_dy080018 gpios: pwr18=%d pwr33=%d rst=%d stby=%d\n",
 		gpio_pwr18, gpio_pwr33, gpio_rst, gpio_stby);
 
+	if (gpio_is_valid(gpio_pwr18))
+		gpio_request(gpio_pwr18, "lcm_pwr18");
+	if (gpio_is_valid(gpio_pwr33))
+		gpio_request(gpio_pwr33, "lcm_pwr33");
+	if (gpio_is_valid(gpio_rst))
+		gpio_request(gpio_rst, "lcm_rst");
+	if (gpio_is_valid(gpio_stby))
+		gpio_request(gpio_stby, "lcm_stby");
+
 	gpios_initialized = true;
 }
 
@@ -81,7 +90,6 @@ static void lcm_set_gpio(int gpio, int val)
 {
 	if (!gpio_is_valid(gpio))
 		return;
-	gpio_request(gpio, "elink_lcm");
 	gpio_direction_output(gpio, val);
 	gpio_set_value(gpio, val);
 }
