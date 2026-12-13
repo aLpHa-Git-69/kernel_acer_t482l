@@ -61,7 +61,7 @@
 #if !defined(CONFIG_MTK_I2C_EXTENSION) || defined(GSLTP_ENABLE_I2C_DMA)
 #include <linux/dma-mapping.h>
 #endif
-#define GSL_MONITOR
+/* #define GSL_MONITOR */
 #define GSLX680_NAME	"gslX680"
 #define GSLX680_ADDR	0x40
 #define MAX_FINGERS		10
@@ -1370,28 +1370,23 @@ static void report_data_handle(void)
 		return;
 #endif
 
-	i2c_smbus_read_i2c_block_data(i2c_client, 0x80,4,&touch_data[0]);
+	i2c_smbus_read_i2c_block_data(i2c_client, 0x80, 4, &touch_data[0]);
 	point_num = touch_data[0];
-	if (point_num > 0)
-		i2c_smbus_read_i2c_block_data(i2c_client, 0x84,4,&touch_data[4]);
-	if (point_num > 1)
-		i2c_smbus_read_i2c_block_data(i2c_client, 0x88,4,&touch_data[8]);
-	if (point_num > 2)
-		i2c_smbus_read_i2c_block_data(i2c_client, 0x8c,4,&touch_data[12]);
-	if (point_num > 3)
-		i2c_smbus_read_i2c_block_data(i2c_client, 0x90,4,&touch_data[16]);
-	if (point_num > 4)
-		i2c_smbus_read_i2c_block_data(i2c_client, 0x94,4,&touch_data[20]);
-	if (point_num > 5)
-		i2c_smbus_read_i2c_block_data(i2c_client, 0x98,4,&touch_data[24]);
-	if (point_num > 6)
-		i2c_smbus_read_i2c_block_data(i2c_client, 0x9c,4,&touch_data[28]);
-	if (point_num > 7)
-		i2c_smbus_read_i2c_block_data(i2c_client, 0xa0,4,&touch_data[32]);
-	if (point_num > 8)
-		i2c_smbus_read_i2c_block_data(i2c_client, 0xa4,4,&touch_data[36]);
-	if (point_num > 9)
-		i2c_smbus_read_i2c_block_data(i2c_client, 0xa8,4,&touch_data[40]);
+	if (point_num > MAX_CONTACTS)
+		point_num = MAX_CONTACTS;
+	if (point_num > 0) {
+		unsigned int read_len = point_num * 4;
+
+		if (read_len <= 32) {
+			i2c_smbus_read_i2c_block_data(i2c_client, 0x84,
+						      read_len, &touch_data[4]);
+		} else {
+			i2c_smbus_read_i2c_block_data(i2c_client, 0x84,
+						      32, &touch_data[4]);
+			i2c_smbus_read_i2c_block_data(i2c_client, 0xa4,
+						      read_len - 32, &touch_data[36]);
+		}
+	}
 
 #ifdef GSL_NOID_VERSION
 	cinfo.finger_num = point_num;
@@ -1597,7 +1592,6 @@ static int touch_event_handler(void *unused)
 		enable_irq(touch_irq);
 		set_current_state(TASK_INTERRUPTIBLE);
 		wait_event_interruptible(waiter, tpd_flag != 0);
-		disable_irq(touch_irq);
 		tpd_flag = 0;
 		TPD_DEBUG_SET_TIME;
 		set_current_state(TASK_RUNNING);
@@ -1611,6 +1605,7 @@ static int touch_event_handler(void *unused)
 
 static irqreturn_t tpd_eint_interrupt_handler(void)
 {
+	disable_irq_nosync(touch_irq);
 	tpd_flag = 1;
 	wake_up_interruptible(&waiter);
 
