@@ -23,12 +23,14 @@ obj-$(CONFIG_MTK_LCM) += mt65xx_lcm_list.o        \
                          lcm_util.o               \
                          lcm_gpio_dts.o
 
-#LCM_LISTS := $(subst ",,$(CONFIG_CUSTOM_KERNEL_LCM))
-#obj-$(CONFIG_MTK_LCM) += $(foreach LCM,$(LCM_LISTS),$(LCM)/)
-
+ifeq ($(CONFIG_MID_ITEMS_SUPPORT),y)
 LCM_MID := $(shell ls $(srctree)/drivers/misc/mediatek/lcm/mid/)
 $(info ****************MID_LCM: $(LCM_MID) ********************)
 obj-y += $(foreach LCM,$(LCM_MID),mid/$(LCM)/)
+else
+LCM_LISTS := $(subst ",,$(CONFIG_CUSTOM_KERNEL_LCM))
+obj-$(CONFIG_MTK_LCM) += $(foreach LCM,$(LCM_LISTS),$(LCM)/)
+endif
 
 ifeq (y, $(filter y, $(CONFIG_MACH_MT6761)))
     MTK_PLATFORM:= $(subst ",,mt6765)

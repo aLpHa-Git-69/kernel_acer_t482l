@@ -20,7 +20,11 @@ enum LCM_DSI_MODE_CON lcm_dsi_mode;
 #define LCD_HW_ID_STATUS_FLOAT 0x02
 #define LCD_HW_ID_STATUS_ERROR  0x03
 
-#if defined(CONFIG_MACH_MT6739)//for MT8765 lcm config
+#if defined(JD9365_DY080018_IWXIM31A_A1_WXGA_BOE8)
+struct LCM_DRIVER *lcm_driver_list[] = {
+	&jd9365_dy080018_iwxim31a_a1_wxga_boe8_lcm_drv,
+};
+#elif defined(CONFIG_MACH_MT6739)//for MT8765 lcm config
 struct LCM_DRIVER *lcm_driver_list[] = {
     &gs717I_xhd_jd9365da_boe_wxga_ips_8_lcm_drv,
     &gs717I_SAT080_JD9365DA_boe_wxga_ips_8_lcm_drv,

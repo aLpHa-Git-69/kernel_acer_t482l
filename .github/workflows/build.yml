@@ -1,0 +1,114 @@
+name: Build Acer One 8 T4-82L Kernel (4.19.191)
+
+on:
+  push:
+    branches:
+      - acer-t482l-4.19
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison flex build-essential cpio device-tree-compiler \
+            gcc-aarch64-linux-gnu gcc-arm-linux-gnueabihf \
+            libssl-dev libelf-dev python3 python-is-python3 curl tar
+
+      - name: Cache AOSP clang-r383902
+        id: cache-clang
+        uses: actions/cache@v4
+        with:
+          path: ~/clang-r383902
+          key: aosp-clang-r383902-v1
+
+      - name: Download AOSP clang-r383902
+        if: steps.cache-clang.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/clang-r383902
+          curl -fSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/tags/android-11.0.0_r48/clang-r383902.tar.gz" \
+            | tar -xz -C ~/clang-r383902
+          ~/clang-r383902/bin/clang --version
+
+      - name: Configure and compile kernel
+        run: |
+          export PATH="$HOME/clang-r383902/bin:$PATH"
+          touch .scmversion
+          MAKE_ARGS=(
+            O=out
+            ARCH=arm64
+            SUBARCH=arm64
+            CC=clang
+            CLANG_TRIPLE=aarch64-linux-gnu-
+            CROSS_COMPILE=aarch64-linux-gnu-
+            CROSS_COMPILE_ARM32=arm-linux-gnueabihf-
+            LD=ld.lld
+            AR=llvm-ar
+            NM=llvm-nm
+            OBJCOPY=llvm-objcopy
+            OBJDUMP=llvm-objdump
+            STRIP=llvm-strip
+          )
+
+          make "${MAKE_ARGS[@]}" acer_t482l_defconfig
+          echo "=== Kernel release check ==="
+          UTS=$(make -s "${MAKE_ARGS[@]}" kernelrelease)
+          echo "UTS_RELEASE=$UTS"
+
+          make "${MAKE_ARGS[@]}" -j"$(nproc)" Image.gz modules
+
+          ls -lh out/arch/arm64/boot/Image.gz out/Module.symvers out/System.map
+          grep -E 'CONFIG_CUSTOM_KERNEL_LCM|CONFIG_TOUCHSCREEN_MTK_GSLX68X|CONFIG_MICROTRUST_TEE_SUPPORT|CONFIG_MODVERSIONS|CONFIG_LOCALVERSION' out/.config || true
+
+      - name: Audit stock vendor .ko ABI compatibility
+        if: hashFiles('scripts/acer_t482l_vendor_ko_syms.txt') != ''
+        run: |
+          python3 - << 'EOF'
+          symvers = {}
+          for line in open('out/Module.symvers'):
+              parts = line.strip().split()
+              if len(parts) >= 2:
+                  symvers[parts[1]] = int(parts[0], 16)
+
+          # Also track symbols exported by other stock .ko modules (e.g. wmt_drv -> wlan_drv_gen4m)
+          # Only report truly missing kernel symbols!
+          by_mod = {}
+          for line in open('scripts/acer_t482l_vendor_ko_syms.txt'):
+              mod, sym, crc = line.strip().split()
+              by_mod.setdefault(mod, []).append((sym, int(crc, 16)))
+
+          for mod, reqs in sorted(by_mod.items()):
+              exact = 0
+              crc_diff = 0
+              missing = []
+              for sym, crc in reqs:
+                  if sym in symvers:
+                      if symvers[sym] == crc:
+                          exact += 1
+                      else:
+                          crc_diff += 1
+                  else:
+                      missing.append(sym)
+              print(f"{mod}: total={len(reqs)} exact_crc={exact} crc_diff={crc_diff} not_in_vmlinux={len(missing)}")
+              if missing:
+                  print(f"  not_in_vmlinux (may come from wmt_drv.ko): {missing[:12]}")
+          EOF
+
+      - name: Upload kernel artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: acer-t482l-kernel-4.19.191
+          path: |
+            out/arch/arm64/boot/Image.gz
+            out/.config
+            out/Module.symvers
+            out/System.map
+          retention-days: 14

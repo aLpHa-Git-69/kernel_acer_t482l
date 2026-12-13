@@ -1709,10 +1709,12 @@ static int tpd_i2c_probe(struct i2c_client *client, const struct i2c_device_id *
 	tpd_gpio_output(GTP_RST_PORT, 0);
 	msleep(100);
 
-	ret = regulator_enable(tpd->reg);
-	if (ret != 0) {
-		GSL_LOGE("Failed to enable regulator: %d\n", ret);
-		return -1;
+	if (!IS_ERR(tpd->reg)) {
+		ret = regulator_enable(tpd->reg);
+		if (ret != 0) {
+			GSL_LOGE("Failed to enable regulator: %d\n", ret);
+			return -1;
+		}
 	}
 
 	msleep(100);
@@ -1751,10 +1753,14 @@ static int tpd_i2c_probe(struct i2c_client *client, const struct i2c_device_id *
 	reset_chip(i2c_client);
 	startup_chip(i2c_client);
 #endif
-	node = of_find_matching_node(NULL, touch_of_match);
+	node = of_find_compatible_node(NULL, NULL, "mediatek,silead_touch");
+	if (!node)
+		node = of_find_matching_node(NULL, touch_of_match);
 	if (node) {
 		GSL_LOGD("node -> name = %s , touch_irq = %d\n", node->name, touch_irq);
 		touch_irq = irq_of_parse_and_map(node, 0);
+		if (!touch_irq && client->irq > 0)
+			touch_irq = client->irq;
 		GSL_LOGD("touch_irq = %d\n ", touch_irq);
 		ret = request_irq(touch_irq,
 			(irq_handler_t) tpd_eint_interrupt_handler,
@@ -1842,6 +1848,7 @@ static const unsigned short * const forces[] = { force, NULL };
 
 static const struct of_device_id tpd_of_match[] = {
 	{.compatible = "mediatek,cap_touch"},
+	{.compatible = "mediatek,silead_touch"},
 	{},
 };
 
@@ -1880,24 +1887,19 @@ int tpd_local_init(void)
 #endif
 
 	tpd->reg = regulator_get(tpd->tpd_dev, "vtouch");
-	retval = regulator_set_voltage(tpd->reg, 2800000, 2800000);
-	if (retval != 0) {
-		GSL_LOGE("Failed to set reg-vgp6 voltage: %d\n", retval);
-		return -1;
+	if (!IS_ERR(tpd->reg)) {
+		retval = regulator_set_voltage(tpd->reg, 2800000, 2800000);
+		if (retval != 0)
+			GSL_LOGE("Failed to set vtouch voltage: %d\n", retval);
 	}
-	tpd->vmch_reg = regulator_get(tpd->tpd_dev, "vmmc");
-	retval = regulator_set_voltage(tpd->vmch_reg, 3300000, 3300000);
-	if (retval != 0) {
-	
-		GSL_LOGE("Failed to set vmch_reg us960  voltage: %d\n", retval);
-	
-	}
-
-	retval = regulator_enable(tpd->vmch_reg);
-	if (retval != 0) {
-		 
-		GSL_LOGE("Failed to enable us960 regulator: %d\n", retval);
-	
+	tpd->vmch_reg = regulator_get_optional(tpd->tpd_dev, "vmmc");
+	if (!IS_ERR(tpd->vmch_reg)) {
+		retval = regulator_set_voltage(tpd->vmch_reg, 3300000, 3300000);
+		if (retval != 0)
+			GSL_LOGE("Failed to set vmch_reg voltage: %d\n", retval);
+		retval = regulator_enable(tpd->vmch_reg);
+		if (retval != 0)
+			GSL_LOGE("Failed to enable vmch_reg regulator: %d\n", retval);
 	}
 
 	if (i2c_add_driver(&tpd_i2c_driver) != 0) {
