@@ -1278,8 +1278,6 @@ static void tpd_down(int id, int x, int y, int p)
 #ifdef TP_COMPATIBLE
 	control_input_orientation(&x, &y, DISP_GetScreenWidth(), DISP_GetScreenHeight());
 	control_key_light(x, y); // gslx_config.c 
-#else
-	control_input_orientation_c(&x, &y, DISP_GetScreenWidth(), DISP_GetScreenHeight());	
 #endif
 #ifdef TPD_ROTATION_SUPPORT
 	switch (tpd_rotation_type) {
