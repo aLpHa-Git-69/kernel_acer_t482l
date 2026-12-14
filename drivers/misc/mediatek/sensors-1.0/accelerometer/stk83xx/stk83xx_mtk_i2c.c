@@ -1404,6 +1404,13 @@ int stk_i2c_probe(struct i2c_client *client, struct common_function *common_fn)
 
     err = get_accel_dts_func(client->dev.of_node, &stk_wrapper->hw);
 	client->addr = 0x18;
+    if (client->dev.of_node)
+    {
+        u32 dir = 0;
+
+        if (of_property_read_u32(client->dev.of_node, "stk8baxx_direction", &dir) == 0)
+            stk_wrapper->hw.direction = dir;
+    }
 #ifdef STK_INTERRUPT_MODE
     of_property_read_u32_array(client->dev.of_node, "interrupts", ints, ARRAY_SIZE(ints));
     STK_ACC_ERR("int[0] = %d, int[1] = %d \n", ints[0], ints[1]);
