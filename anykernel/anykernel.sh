@@ -28,7 +28,7 @@ PATCH_VBMETA_FLAG=auto;
 # import functions/variables and setup patching - see for reference (DO NOT REMOVE)
 . tools/ak3-core.sh;
 
-# Kernel-only flash (preserves existing boot/recovery ramdisk and stock DTB)
-dump_boot;
-write_boot;
+# Kernel-only flash (preserves existing boot/recovery ramdisk and stock DTB byte-for-byte)
+split_boot;
+flash_boot;
 ## end boot install

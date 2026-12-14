@@ -23,11 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [bakasu, non-root]
-    if: >-
-      github.event_name != 'workflow_dispatch' ||
-      github.event.inputs.variant == 'both' ||
-      github.event.inputs.variant == matrix.variant
+        variant: ${{ fromJSON((github.event_name == 'workflow_dispatch' && github.event.inputs.variant == 'bakasu' && '["bakasu"]') || (github.event_name == 'workflow_dispatch' && github.event.inputs.variant == 'non-root' && '["non-root"]') || '["bakasu", "non-root"]') }}
     steps:
       - name: Checkout kernel source
         uses: actions/checkout@v4
