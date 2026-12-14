@@ -53,8 +53,8 @@ jobs:
             | tar -xz -C ~/clang-r383902
           ~/clang-r383902/bin/clang --version
 
-      - name: Cache ccache
-        uses: actions/cache@v4
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.ccache
           key: ccache-acer-t482l-419325-${{ matrix.variant }}-${{ github.run_id }}
@@ -190,3 +190,10 @@ jobs:
             out/Module.symvers
             out/System.map
           retention-days: 14
+
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.ccache
+          key: ccache-acer-t482l-419325-${{ matrix.variant }}-${{ github.run_id }}
