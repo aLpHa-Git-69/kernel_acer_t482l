@@ -17,6 +17,7 @@
 #include <linux/etherdevice.h>
 #include <linux/ethtool.h>
 #include <linux/if_vlan.h>
+#include <linux/string_helpers.h>
 #include <net/sch_generic.h>
 #include <linux/ip.h>
 #include <linux/ktime.h>
