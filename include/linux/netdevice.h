@@ -163,11 +163,15 @@ static inline bool dev_xmit_complete(int rc)
  *	(unsigned long) so they can be read and written atomically.
  */
 
+#ifdef __GENKSYMS__
+#define NET_DEV_STAT(FIELD)	unsigned long FIELD
+#else
 #define NET_DEV_STAT(FIELD)			\
 	union {					\
 		unsigned long FIELD;		\
 		atomic_long_t __##FIELD;	\
 	}
+#endif
 
 struct net_device_stats {
 	NET_DEV_STAT(rx_packets);
