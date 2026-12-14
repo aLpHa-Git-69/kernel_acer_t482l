@@ -53,8 +53,19 @@
 #include <linux/uaccess.h>
 #include <linux/siphash.h>
 #include <linux/uio.h>
-#include <crypto/chacha20.h>
+#include <crypto/chacha.h>
 #include <crypto/blake2s.h>
+
+#define CHACHA20_KEY_SIZE	CHACHA_KEY_SIZE
+#define CHACHA20_BLOCK_SIZE	CHACHA_BLOCK_SIZE
+
+static inline void chacha_init_consts(u32 *state)
+{
+	state[0] = 0x61707865U; /* "expa" */
+	state[1] = 0x3320646eU; /* "nd 3" */
+	state[2] = 0x79622d32U; /* "2-by" */
+	state[3] = 0x6b206574U; /* "te k" */
+}
 #include <asm/processor.h>
 #include <asm/irq.h>
 #include <asm/irq_regs.h>
