@@ -1507,6 +1507,12 @@ static int mxc6655_i2c_probe(struct i2c_client *client, const struct i2c_device_
 	
 		goto exit;
 	}
+	if (client->dev.of_node) {
+		u32 dir = 0;
+
+		if (of_property_read_u32(client->dev.of_node, "mxc665x_direction", &dir) == 0)
+			hw->direction = dir;
+	}
 
 	if(!(obj = kzalloc(sizeof(*obj), GFP_KERNEL)))
 	{

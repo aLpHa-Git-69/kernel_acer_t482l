@@ -1409,11 +1409,7 @@ int stk_i2c_probe(struct i2c_client *client, struct common_function *common_fn)
         u32 dir = 0;
 
         if (of_property_read_u32(client->dev.of_node, "stk8baxx_direction", &dir) == 0)
-            /*
-             * stk83xx reports X/Y inverted by 180 deg relative to stock stk8baxx;
-             * XOR with 2 rotates XY by 180 deg while preserving Z (5 -> 7).
-             */
-            stk_wrapper->hw.direction = dir ^ 2;
+            stk_wrapper->hw.direction = dir;
     }
 #ifdef STK_INTERRUPT_MODE
     of_property_read_u32_array(client->dev.of_node, "interrupts", ints, ARRAY_SIZE(ints));
