@@ -105,6 +105,7 @@ jobs:
 
           if [ "${{ matrix.variant }}" = "bakasu" ]; then
             scripts/config --file out/.config \
+              --enable KALLSYMS_ALL \
               --enable KSU \
               --enable KSU_MANUAL_HOOK \
               --disable KSU_TRACEPOINT_HOOK \
