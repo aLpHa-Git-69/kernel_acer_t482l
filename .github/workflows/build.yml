@@ -10,12 +10,12 @@ on:
       variant:
         description: 'Kernel variant to build'
         required: true
-        default: 'both'
+        default: 'bakasu'
         type: choice
         options:
-          - both
           - bakasu
           - non-root
+          - both
 
 jobs:
   build:
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: ${{ fromJSON((github.event_name == 'workflow_dispatch' && github.event.inputs.variant == 'bakasu' && '["bakasu"]') || (github.event_name == 'workflow_dispatch' && github.event.inputs.variant == 'non-root' && '["non-root"]') || '["bakasu", "non-root"]') }}
+        variant: ${{ fromJSON((github.event_name == 'workflow_dispatch' && github.event.inputs.variant == 'both' && '["bakasu", "non-root"]') || (github.event_name == 'workflow_dispatch' && github.event.inputs.variant == 'non-root' && '["non-root"]') || '["bakasu"]') }}
     steps:
       - name: Checkout kernel source
         uses: actions/checkout@v4
