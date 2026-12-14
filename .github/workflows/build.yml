@@ -1,14 +1,33 @@
-name: Build Acer One 8 T4-82L Kernel (4.19.191)
+name: Build Acer One 8 T4-82L Kernel (4.19.325 + AnyKernel3)
 
 on:
   push:
     branches:
       - acer-t482l-4.19
+      - upstream-4.19.325
   workflow_dispatch:
+    inputs:
+      variant:
+        description: 'Kernel variant to build'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - both
+          - bakasu
+          - non-root
 
 jobs:
   build:
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [bakasu, non-root]
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      github.event.inputs.variant == 'both' ||
+      github.event.inputs.variant == matrix.variant
     steps:
       - name: Checkout kernel source
         uses: actions/checkout@v4
@@ -19,9 +38,9 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            bc bison flex build-essential ccache cpio \
+            bc bison flex build-essential ccache cpio zip \
             gcc-aarch64-linux-gnu gcc-arm-linux-gnueabihf \
-            libssl-dev libelf-dev python3 python-is-python3 curl tar
+            libssl-dev libelf-dev python3 python-is-python3 curl tar git
 
       - name: Cache AOSP clang-r383902
         id: cache-clang
@@ -42,9 +61,17 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.ccache
-          key: ccache-acer-t482l-${{ github.run_id }}
+          key: ccache-acer-t482l-419325-${{ matrix.variant }}-${{ github.run_id }}
           restore-keys: |
+            ccache-acer-t482l-419325-${{ matrix.variant }}-
+            ccache-acer-t482l-419325-
             ccache-acer-t482l-
+
+      - name: Integrate BakaSU (prerooted variant)
+        if: matrix.variant == 'bakasu'
+        run: |
+          curl -LSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/main/kernel/setup.sh" | bash -s main
+          ls -la KernelSU drivers/kernelsu
 
       - name: Configure and compile kernel
         run: |
@@ -79,8 +106,24 @@ jobs:
           )
 
           make "${MAKE_ARGS[@]}" acer_t482l_defconfig
+
+          if [ "${{ matrix.variant }}" = "bakasu" ]; then
+            scripts/config --file out/.config \
+              --enable KSU \
+              --enable KSU_MANUAL_HOOK \
+              --disable KSU_TRACEPOINT_HOOK \
+              --disable KSU_SUSFS \
+              --enable KSU_MANUAL_HOOK_AUTO_SETUID_HOOK \
+              --enable KSU_MANUAL_HOOK_AUTO_INITRC_HOOK \
+              --enable KSU_MANUAL_HOOK_AUTO_INPUT_HOOK \
+              --enable KSU_MULTI_MANAGER_SUPPORT \
+              --disable KSU_DEBUG
+            make "${MAKE_ARGS[@]}" olddefconfig
+          fi
+
           UTS=$(make -s "${MAKE_ARGS[@]}" kernelrelease)
           echo "UTS_RELEASE=$UTS"
+          echo "UTS_RELEASE=$UTS" >> "$GITHUB_ENV"
 
           JOBS=$(( $(nproc) + 2 ))
           make "${MAKE_ARGS[@]}" -j"$JOBS" Image.gz modules
@@ -88,7 +131,7 @@ jobs:
           echo "=== ccache stats ==="
           ccache -s
           ls -lh out/arch/arm64/boot/Image.gz out/Module.symvers out/System.map
-          grep -E 'CONFIG_CUSTOM_KERNEL_LCM|CONFIG_TOUCHSCREEN_MTK_GSLX68X|CONFIG_MICROTRUST_TEE_SUPPORT|CONFIG_MODVERSIONS|CONFIG_LOCALVERSION' out/.config || true
+          grep -E 'CONFIG_CUSTOM_KERNEL_LCM|CONFIG_TOUCHSCREEN_MTK_GSLX68X|CONFIG_MICROTRUST_TEE_SUPPORT|CONFIG_MODVERSIONS|CONFIG_LOCALVERSION|CONFIG_KSU|CONFIG_DEFAULT_IOSCHED|CONFIG_DEFAULT_TCP_CONG' out/.config || true
 
       - name: Audit stock vendor .ko ABI compatibility
         if: hashFiles('scripts/acer_t482l_vendor_ko_syms.txt') != ''
@@ -107,26 +150,44 @@ jobs:
 
           for mod, reqs in sorted(by_mod.items()):
               exact = 0
-              crc_diff = 0
+              crc_diff = []
               missing = []
               for sym, crc in reqs:
                   if sym in symvers:
                       if symvers[sym] == crc:
                           exact += 1
                       else:
-                          crc_diff += 1
+                          crc_diff.append(sym)
                   else:
                       missing.append(sym)
-              print(f"{mod}: total={len(reqs)} exact_crc={exact} crc_diff={crc_diff} not_in_vmlinux={len(missing)}")
+              print(f"{mod}: total={len(reqs)} exact_crc={exact} crc_diff={len(crc_diff)} not_in_vmlinux={len(missing)}")
+              if crc_diff:
+                  print(f"  CRC diffs: {crc_diff[:20]}")
               if missing:
                   print(f"  not_in_vmlinux (may come from wmt_drv.ko): {missing[:12]}")
           EOF
 
-      - name: Upload kernel artifacts
+      - name: Package AnyKernel3 flashable zip
+        run: |
+          git clone --depth 1 https://github.com/osm0sis/AnyKernel3.git ak3
+          rm -rf ak3/.git ak3/.github ak3/README.md ak3/modules ak3/patch ak3/ramdisk
+          cp -f anykernel/anykernel.sh ak3/anykernel.sh
+          cp -f out/arch/arm64/boot/Image.gz ak3/Image.gz
+
+          SUFFIX=""
+          [ "${{ matrix.variant }}" = "bakasu" ] && SUFFIX="-BakaSU"
+          ZIP_NAME="Astryx-Beta-t482l-${UTS_RELEASE}${SUFFIX}-AK3.zip"
+          sed -i "s|Astryx-Beta Kernel.*|Astryx-Beta Kernel (${UTS_RELEASE}${SUFFIX}) for Acer One 8 T4-82L|" ak3/anykernel.sh
+
+          (cd ak3 && zip -r9 "../out/${ZIP_NAME}" .)
+          ls -lh "out/${ZIP_NAME}"
+
+      - name: Upload kernel & AnyKernel3 artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: acer-t482l-kernel-4.19.191
+          name: acer-t482l-kernel-${{ matrix.variant }}
           path: |
+            out/Astryx-Beta-t482l-*.zip
             out/arch/arm64/boot/Image.gz
             out/.config
             out/Module.symvers
