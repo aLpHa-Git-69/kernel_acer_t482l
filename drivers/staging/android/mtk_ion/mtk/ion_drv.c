@@ -456,14 +456,26 @@ static long ion_sys_cache_sync(struct ion_client *client,
 		return -EINVAL;
 	}
 
-	if (kernel_handle->buffer->size < param->size) {
-		IONMSG("%s error, sync size is larger than buf_sz:%zu\n",
-		       __func__, kernel_handle->buffer->size);
-		goto err;
-	}
-
 	buffer = kernel_handle->buffer;
 	sync_size = param->size;
+
+	if (buffer->size < sync_size) {
+		if (sync_type == ION_CACHE_CLEAN_BY_RANGE ||
+		    sync_type == ION_CACHE_INVALID_BY_RANGE ||
+		    sync_type == ION_CACHE_FLUSH_BY_RANGE) {
+			/*
+			 * Vendor C2 VP9 decoder (val_public) passes full YUV
+			 * frame size on smaller bitstream ION handles every
+			 * frame. Fall back to safe whole-buffer kernel sync
+			 * instead of aborting and spamming dmesg at 60Hz.
+			 */
+			sync_size = 0;
+		} else {
+			IONMSG("%s error, sync size is larger than buf_sz:%zu\n",
+			       __func__, buffer->size);
+			goto err;
+		}
+	}
 
 	switch (sync_type) {
 	case ION_CACHE_CLEAN_BY_RANGE:
