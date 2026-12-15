@@ -401,6 +401,8 @@
 #define GC02M1B_SENSOR_ID                       0x02e0
 #define SC201CSMIPI_SENSOR_ID                   0xeb2c
 #define SENSOR_DRVNAME_SC201CSMIPI_RAW          "sc201cs_mipi_raw"
+#define AR0543_SENSOR_ID                        0x4800
+#define SENSOR_DRVNAME_AR0543_MIPI_RAW          "ar0543_mipi_raw"
 
 /* CAMERA DRIVER NAME */
 #define CAMERA_HW_DEVNAME                       "kd_camera_hw"

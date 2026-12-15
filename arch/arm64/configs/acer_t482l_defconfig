@@ -1592,7 +1592,7 @@ CONFIG_MTK_DISP_PLATFORM=""
 # CONFIG_MTK_SVP_ON_MTEE_SUPPORT is not set
 # CONFIG_MTK_DRM_KEY_MNG_SUPPORT is not set
 # CONFIG_MTK_LCM_PHYSICAL_ROTATION_HW is not set
-CONFIG_CUSTOM_KERNEL_IMGSENSOR="s5k4h8_mipi_raw gc8034_mipi_raw gc2365_mipi_raw gc5035_mipi_raw ov8858_mipi_raw gc2385_mipi_raw"
+CONFIG_CUSTOM_KERNEL_IMGSENSOR="sc201cs_mipi_raw s5k4h8_mipi_raw gc8034_mipi_raw gc2365_mipi_raw ar0543_mipi_raw gc5035_mipi_raw ov2680_mipi_raw ov8858_mipi_raw gc2385_mipi_raw"
 # CONFIG_MTK_MT6382_BDG is not set
 CONFIG_MTK_VIDEOCODEC_DRIVER=y
 # CONFIG_MTK_MMPROFILE_SUPPORT is not set
