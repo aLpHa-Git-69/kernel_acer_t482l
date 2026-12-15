@@ -270,7 +270,7 @@ static unsigned int is_GED_KPI_enabled = 1;
 static unsigned int ap_self_frc_detection_rate = 20;
 #ifdef GED_ENABLE_FB_DVFS
 static unsigned int g_force_gpu_dvfs_fallback;
-static int g_fb_dvfs_threshold = 45;
+static int g_fb_dvfs_threshold = 35;
 module_param(g_fb_dvfs_threshold, int, 0644);
 #endif /* GED_ENABLE_FB_DVFS */
 module_param(gx_dfps, uint, 0644);
