@@ -329,7 +329,7 @@ static void lcm_get_params(struct LCM_PARAMS *params)
 	params->dsi.horizontal_frontporch = 40;
 	params->dsi.horizontal_active_pixel = FRAME_WIDTH;
 
-	params->dsi.PLL_CLOCK = 240;
+	params->dsi.PLL_CLOCK = 222;
 }
 
 static void lcm_init(void)
