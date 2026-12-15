@@ -2780,9 +2780,9 @@ struct ion_handle *ion_drv_get_handle(struct ion_client *client,
 		mutex_lock(&client->lock);
 		handle = ion_handle_get_by_id_nolock(client, user_handle);
 		if (IS_ERR_OR_NULL(handle)) {
-			IONMSG("%s handle invalid, handle_id=%d\n",
-			       __func__,
-			       user_handle);
+			pr_debug("[ION]%s handle invalid, handle_id=%d\n",
+				 __func__,
+				 user_handle);
 			mutex_unlock(&client->lock);
 			return ERR_PTR(-EINVAL);
 		}

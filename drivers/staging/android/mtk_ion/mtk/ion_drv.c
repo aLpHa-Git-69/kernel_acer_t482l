@@ -448,11 +448,11 @@ static long ion_sys_cache_sync(struct ion_client *client,
 					   param->kernel_handle,
 					   from_kernel);
 	if (IS_ERR(kernel_handle)) {
-		IONMSG("%s hdl inv[kernel %d][hdl %d-%p] clt[%s]\n",
-		       __func__, from_kernel,
-		       param->handle, param->kernel_handle,
-		       (*client->dbg_name) ?
-		       client->dbg_name : client->name);
+		pr_debug("[ION]%s hdl inv[kernel %d][hdl %d-%p] clt[%s]\n",
+			 __func__, from_kernel,
+			 param->handle, param->kernel_handle,
+			 (*client->dbg_name) ?
+			 client->dbg_name : client->name);
 		return -EINVAL;
 	}
 
@@ -697,10 +697,10 @@ static long ion_sys_ioctl(struct ion_client *client, unsigned int cmd,
 	}
 
 	if (ret) {
-		IONMSG("[%s]:failed to finish io-cmd(%d). %s(%s),%d, k:%d\n",
-		       __func__, param.sys_cmd,
-		       client->name, client->dbg_name,
-		       client->pid, from_kernel);
+		pr_debug("[ION][%s]:failed to finish io-cmd(%d). %s(%s),%d, k:%d\n",
+			 __func__, param.sys_cmd,
+			 client->name, client->dbg_name,
+			 client->pid, from_kernel);
 		goto err;
 	}
 
