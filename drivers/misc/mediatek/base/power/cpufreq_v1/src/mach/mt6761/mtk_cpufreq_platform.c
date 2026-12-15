@@ -477,7 +477,7 @@ int mt_cpufreq_dts_map(void)
 
 unsigned int _mt_cpufreq_get_cpu_level(void)
 {
-	unsigned int lv = CPU_LEVEL_0;
+	unsigned int lv = CPU_LEVEL_1; /* MT6761 SB table: up to 2201 MHz @ stock 1025 mV max */
 	unsigned int efuse_seg;
 	struct platform_device *pdev;
 	struct device_node *node;

@@ -1030,7 +1030,7 @@ static int sugov_init(struct cpufreq_policy *policy)
 		goto stop_kthread;
 	}
 
-	tunables->up_rate_limit_us = 500;
+	tunables->up_rate_limit_us = 0;
 	tunables->down_rate_limit_us = 50000;
 
 	policy->governor_data = sg_policy;
