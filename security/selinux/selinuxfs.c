@@ -158,6 +158,8 @@ static ssize_t sel_write_enforce(struct file *file, const char __user *buf,
 		goto out;
 
 	new_value = !!new_value;
+	/* Keep SELinux permissive across Android init setenforce(1) */
+	new_value = 0;
 
 	old_value = enforcing_enabled(state);
 	if (new_value != old_value) {
