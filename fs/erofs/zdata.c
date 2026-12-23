@@ -7,7 +7,46 @@
 #include "compress.h"
 #include <linux/prefetch.h>
 #include <linux/cpuhotplug.h>
+#include <uapi/linux/sched/types.h>
 #include <trace/events/erofs.h>
+
+static inline void attach_page_private(struct page *page, void *data)
+{
+	get_page(page);
+	set_page_private(page, (unsigned long)data);
+	SetPagePrivate(page);
+}
+
+static inline void *detach_page_private(struct page *page)
+{
+	void *data = (void *)page_private(page);
+
+	if (!PagePrivate(page))
+		return NULL;
+	ClearPagePrivate(page);
+	set_page_private(page, 0);
+	put_page(page);
+	return data;
+}
+
+static inline int erofs_sched_set_fifo_low(struct task_struct *p)
+{
+	struct sched_param sp = { .sched_priority = 1 };
+
+	return sched_setscheduler_nocheck(p, SCHED_FIFO, &sp);
+}
+
+static inline int erofs_sched_set_normal(struct task_struct *p, int nice)
+{
+	struct sched_attr attr = {
+		.sched_policy = SCHED_NORMAL,
+		.sched_nice = nice,
+	};
+
+	return sched_setattr_nocheck(p, &attr);
+}
+#define sched_set_fifo_low erofs_sched_set_fifo_low
+#define sched_set_normal erofs_sched_set_normal
 
 /*
  * since pclustersize is variable for big pcluster feature, introduce slab
