@@ -203,7 +203,7 @@ sd_parent_degenerate(struct sched_domain *sd, struct sched_domain *parent)
 
 DEFINE_STATIC_KEY_FALSE(sched_energy_present);
 #if defined(CONFIG_ENERGY_MODEL) && defined(CONFIG_CPU_FREQ_GOV_SCHEDUTIL)
-unsigned int sysctl_sched_energy_aware = 1;
+unsigned int sysctl_sched_energy_aware = 0;
 DEFINE_MUTEX(sched_energy_mutex);
 bool sched_energy_update;
 

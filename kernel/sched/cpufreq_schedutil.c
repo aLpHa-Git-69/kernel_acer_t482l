@@ -1031,7 +1031,7 @@ static int sugov_init(struct cpufreq_policy *policy)
 	}
 
 	tunables->up_rate_limit_us = 0;
-	tunables->down_rate_limit_us = 50000;
+	tunables->down_rate_limit_us = 80000;
 
 	policy->governor_data = sg_policy;
 	sg_policy->tunables = tunables;
